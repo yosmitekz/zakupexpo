@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Закуп EXPO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { --c: #E8590C; --bg: #f4f4f6; --card: #fff; --text: #1c1c1e; --muted: #8a8a8e; --line: #e6e6ea; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overscroll-behavior: none; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+         background: var(--bg); color: var(--text); font-size: 16px; padding-bottom: 96px; }
+  header { background: var(--c); color: #fff; padding: 14px 12px 0; position: sticky; top: 0; z-index: 5; transition: background .2s; }
+  h1 { margin: 0 0 10px; font-size: 20px; }
+  .who { display: flex; gap: 8px; margin-bottom: 12px; }
+  .who input, .who select { flex: 1; min-width: 0; padding: 10px; border: 0; border-radius: 10px; font-size: 16px; background: rgba(255,255,255,.95); color: var(--text); }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 1 0 auto; padding: 9px 10px 11px; border: 0; border-radius: 12px 12px 0 0; font-size: 14px; font-weight: 600;
+         background: rgba(255,255,255,.25); color: #fff; cursor: pointer; white-space: nowrap; }
+  .tab.active { background: var(--bg); color: var(--c); }
+  .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 3px; border-radius: 9px; background: #fff; color: var(--c); font-size: 12px; }
+  .tab.active .badge { background: var(--c); color: #fff; }
+  .search { padding: 12px 12px 4px; }
+  .search input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; background: #fff; }
+  main { padding: 4px 12px; }
+  details { background: var(--card); border-radius: 14px; margin: 10px 0; overflow: hidden; border-left: 5px solid var(--c); }
+  summary { padding: 14px; font-weight: 600; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+  summary::-webkit-details-marker { display: none; }
+  summary .arrow { margin-left: auto; color: var(--muted); transition: transform .2s; }
+  details[open] summary .arrow { transform: rotate(90deg); }
+  summary .cnt { background: var(--c); color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 13px; }
+  .note { padding: 0 14px 8px; color: var(--muted); font-size: 13px; margin-top: -6px; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--line); }
+  .row.filled { background: #fff7ef; }
+  .row .name { flex: 1; font-size: 15px; line-height: 1.25; }
+  .row input { width: 72px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; text-align: center; }
+  .row.filled input { border-color: var(--c); font-weight: 600; }
+  .row .unit { width: 68px; font-size: 13px; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+         background: #fff; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; z-index: 6; }
+  .bar .total { flex: 1; font-size: 14px; color: var(--muted); }
+  .bar .total b { color: var(--text); font-size: 17px; }
+  .btn { padding: 13px 18px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 600; background: var(--c); color: #fff; cursor: pointer; }
+  .btn:disabled { opacity: .45; }
+  .btn.ghost { background: #ececf0; color: var(--text); }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; z-index: 10; }
+  .modal.show { display: flex; }
+  .sheet { background: #fff; width: 100%; max-height: 92vh; overflow: auto; overscroll-behavior: contain; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .sheet h2 { margin: 0 0 8px; font-size: 19px; }
+  .sum-sec { margin: 14px 0 4px; font-weight: 700; }
+  .sum-sup { margin: 8px 0 2px; font-weight: 600; font-size: 14px; }
+  .sum-item { font-size: 14px; color: #444; padding: 1px 0 1px 10px; }
+  textarea { width: 100%; min-height: 64px; margin-top: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; font-family: inherit; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .actions .btn { flex: 1; }
+  .msg { text-align: center; padding: 30px 10px; }
+  .msg .big { font-size: 54px; }
+  .err { color: #c62828; font-size: 14px; margin-top: 10px; }
+  .hist { background: var(--card); border-radius: 14px; margin: 10px 0; overflow: hidden; }
+  .hist summary { display: block; }
+  .hist .top { display: flex; justify-content: space-between; gap: 8px; }
+  .hist .when { color: var(--muted); font-weight: 400; font-size: 13px; white-space: nowrap; }
+  .hist .sub { color: var(--muted); font-weight: 400; font-size: 13px; margin-top: 3px; }
+  .hist .body { padding: 0 14px 12px; border-top: 1px solid var(--line); }
+  .refresh { display: block; margin: 8px auto 0; }
+  .grp { margin: 16px 4px 4px; font-weight: 700; font-size: 15px; }
+  .grp span { color: var(--muted); font-weight: 400; }
+  .dl { background: var(--card); border-radius: 14px; margin: 8px 0; overflow: hidden; border-left: 5px solid #1864AB; }
+  .dl summary { display: block; }
+  .dl .top { display: flex; justify-content: space-between; gap: 8px; }
+  .dl .when { font-size: 14px; white-space: nowrap; color: #1864AB; font-weight: 600; }
+  .dl .sub { color: var(--muted); font-weight: 400; font-size: 13px; margin-top: 3px; }
+  .dl .body { padding: 6px 14px 14px; border-top: 1px solid var(--line); }
+  .dl.g-late { border-left-color: #E03131; } .dl.g-late .when { color: #E03131; }
+  .dl.g-today { border-left-color: #F08C00; } .dl.g-today .when { color: #F08C00; }
+  .dl.g-wait { border-left-color: #ADB5BD; } .dl.g-wait .when { color: var(--muted); font-weight: 400; }
+  .dl.g-done { border-left-color: #2F9E44; opacity: .75; } .dl.g-done .when { color: #2F9E44; }
+  .ctl { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .ctl label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .ctl input { padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; width: 100%; background: #fff; }
+  .ctl .actions { margin-top: 6px; }
+  .btn.ok { background: #2F9E44; }
+  .myid { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0; }
+  .spin { text-align: center; color: var(--muted); padding: 40px 10px; }
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <h1>🧾 Закуп EXPO</h1>
+  <div class="who">
+    <input id="name" placeholder="Ваше имя" autocomplete="name">
+    <select id="role">
+      <option value="">Должность</option>
+      <option>Су-шеф горячки</option>
+      <option>Повар горячки</option>
+      <option>Су-шеф сушистов</option>
+      <option>Сушист</option>
+      <option>Бармен</option>
+      <option>Официант</option>
+      <option>Менеджер</option>
+      <option>Другое</option>
+    </select>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+
+<div class="search" id="searchBox"><input id="q" placeholder="🔍 Поиск по разделу" autocomplete="off"></div>
+<main id="list"><div class="spin">Загружаю позиции…</div></main>
+
+<div class="bar" id="bar">
+  <div class="total">Выбрано: <b id="total">0</b> поз.</div>
+  <button class="btn" id="review" disabled>Проверить</button>
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* Позиции загружаются из Google Таблицы «Закуп EXPO — база» (лист «Позиции»). */
+
+const HISTORY_TAB = '__history';
+const DELIV_TAB = '__deliv';
+let deliv = null;            // { list, isManager, now }
+let DATA = [];
+let qty = {};                 // "раздел|поставщик|позиция" -> количество
+let tab = null;
+let hist = null;
+const $ = function (id) { return document.getElementById(id); };
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function key(s, p, n) { return s + '|' + p + '|' + n; }
+
+/* ---------- Telegram ---------- */
+const tg = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ? window.Telegram.WebApp : null;
+function tgInit() {
+  if (!tg) return;
+  try {
+    tg.ready();
+    tg.expand();
+    if (tg.isVersionAtLeast && tg.isVersionAtLeast('7.7') && tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  } catch (e) {}
+}
+function tgUser() { return tg && tg.initDataUnsafe && tg.initDataUnsafe.user || null; }
+function haptic(type) { try { if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(type); } catch (e) {} }
+
+/* ---------- Связь с Google ---------- */
+const params = new URLSearchParams(location.search);
+let API_URL = params.get('api') || load('zakup_expo_api') || '';
+if (params.get('api')) store('zakup_expo_api', params.get('api'));
+const viaGoogle = typeof google !== 'undefined' && google.script && google.script.run;
+
+function api(action, payload) {
+  if (viaGoogle) {
+    const fn = { catalog: 'getCatalog', history: 'getHistory', order: 'submitOrder', deliveries: 'getDeliveries', delivery: 'updateDelivery' }[action];
+    return new Promise(function (resolve, reject) {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) { reject(new Error(e && e.message || e)); })[fn](payload);
+    });
+  }
+  if (!API_URL) return Promise.reject(new Error('Не задан адрес Google (откройте бланк через кнопку «Заявка» в боте)'));
+  let req;
+  if (action === 'order') req = fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'order', order: payload }) });
+  else if (action === 'deliveries' || action === 'delivery') req = fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: action, payload: payload }) });
+  else req = fetch(API_URL + '?action=' + action);
+  return req.then(function (r) { return r.json(); }).then(function (res) {
+    if (!res.ok) throw new Error(res.error || 'Ошибка');
+    return action === 'order' ? res : res.data;
+  });
+}
+
+/* ---------- Старт ---------- */
+function init() {
+  tgInit();
+  try { qty = JSON.parse(load('zakup_expo_draft2') || '{}'); } catch (e) { qty = {}; }
+  const u = tgUser();
+  $('name').value = load('zakup_expo_name') || (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : '');
+  $('role').value = load('zakup_expo_role') || '';
+  $('name').oninput = function () { store('zakup_expo_name', this.value); };
+  $('role').onchange = function () { store('zakup_expo_role', this.value); };
+  $('q').oninput = renderList;
+  $('review').onclick = openReview;
+  $('modal').onclick = function (e) { if (e.target === this) closeModal(); };
+  loadCatalog();
+  loadDeliveries(true);
+}
+
+function loadCatalog() {
+  $('list').innerHTML = '<div class="spin">Загружаю позиции…</div>';
+  api('catalog').then(function (data) {
+    DATA = data || [];
+    // убираем из черновика позиции, которых больше нет
+    const valid = {};
+    DATA.forEach(function (s) { s.suppliers.forEach(function (p) { p.items.forEach(function (it) { valid[key(s.title, p.name, it[0])] = 1; }); }); });
+    Object.keys(qty).forEach(function (k) { if (!valid[k]) delete qty[k]; });
+    if (!tab || (tab !== HISTORY_TAB && tab !== DELIV_TAB && !DATA.some(function (s) { return s.title === tab; }))) tab = DATA.length ? DATA[0].title : HISTORY_TAB;
+    renderTabs(); renderList(); updateBar();
+  }).catch(function (e) {
+    $('list').innerHTML = '<div class="empty">Не удалось загрузить позиции.<br>' + esc(e.message) +
+      '<br><br><button class="btn" onclick="loadCatalog()">Повторить</button></div>';
+  });
+}
+
+function section() { return DATA.find(function (s) { return s.title === tab; }); }
+
+function countSection(s) {
+  let n = 0;
+  s.suppliers.forEach(function (p) { p.items.forEach(function (it) { if (qty[key(s.title, p.name, it[0])]) n++; }); });
+  return n;
+}
+
+function renderTabs() {
+  const isDel = tab === DELIV_TAB;
+  const isHist = tab === HISTORY_TAB || isDel;
+  const s = section();
+  const color = isDel ? '#1864AB' : tab === HISTORY_TAB ? '#495057' : (s ? s.color : '#495057');
+  document.documentElement.style.setProperty('--c', color);
+  try { if (tg && tg.setHeaderColor) tg.setHeaderColor(color); } catch (e) {}
+  const tabs = DATA.map(function (d) {
+    const n = countSection(d);
+    return '<button class="tab' + (d.title === tab ? ' active' : '') + '" data-id="' + esc(d.title) + '">' +
+      d.icon + ' ' + esc(d.title) + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
+  });
+  const up = deliv ? deliv.list.filter(function (d) { return d.status === 'Назначена' || d.status === 'Ждёт даты'; }).length : 0;
+  tabs.push('<button class="tab' + (isDel ? ' active' : '') + '" data-id="' + DELIV_TAB + '">🚚 Поставки' + (up ? '<span class="badge">' + up + '</span>' : '') + '</button>');
+  tabs.push('<button class="tab' + (tab === HISTORY_TAB ? ' active' : '') + '" data-id="' + HISTORY_TAB + '">📜 История</button>');
+  $('tabs').innerHTML = tabs.join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.onclick = function () {
+      tab = b.dataset.id; $('q').value = '';
+      renderTabs(); renderList(); window.scrollTo(0, 0);
+      if (tab === HISTORY_TAB) loadHistory();
+      if (tab === DELIV_TAB) loadDeliveries();
+    };
+  });
+  const act = document.querySelector('.tab.active');
+  if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  $('searchBox').style.display = isHist ? 'none' : '';
+  $('bar').style.display = isHist ? 'none' : '';
+}
+
+function renderList() {
+  if (tab === HISTORY_TAB) return renderHistory();
+  if (tab === DELIV_TAB) return renderDeliveries();
+  const s = section();
+  if (!s) { $('list').innerHTML = '<div class="empty">В таблице нет позиций</div>'; return; }
+  const q = $('q').value.trim().toLowerCase();
+  let html = '';
+  s.suppliers.forEach(function (p) {
+    let rows = '', filled = 0, shown = 0;
+    p.items.forEach(function (it) {
+      const k = key(s.title, p.name, it[0]), v = qty[k] || '';
+      if (v) filled++;
+      if (q && it[0].toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      rows += '<div class="row' + (v ? ' filled' : '') + '"><div class="name">' + esc(it[0]) + '</div>' +
+        '<input inputmode="decimal" data-k="' + esc(k) + '" value="' + esc(v) + '" placeholder="—">' +
+        '<div class="unit">' + esc(it[1] || '') + '</div></div>';
+    });
+    if (!shown) return;
+    html += '<details' + (q || filled ? ' open' : '') + '><summary>' + esc(p.name) +
+      (filled ? ' <span class="cnt">' + filled + '</span>' : '') + '<span class="arrow">›</span></summary>' +
+      (p.note ? '<div class="note">' + esc(p.note) + '</div>' : '') + rows + '</details>';
+  });
+  $('list').innerHTML = html || '<div class="empty">Ничего не найдено</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('.row input'), function (inp) {
+    inp.oninput = function () {
+      const v = inp.value.replace(',', '.').trim();
+      if (v) qty[inp.dataset.k] = v; else delete qty[inp.dataset.k];
+      inp.parentNode.classList.toggle('filled', !!v);
+      store('zakup_expo_draft2', JSON.stringify(qty));
+      renderTabs(); updateBar(); updateCounts();
+    };
+  });
+}
+
+function updateCounts() {
+  Array.prototype.forEach.call(document.querySelectorAll('#list details'), function (d) {
+    const n = d.querySelectorAll('.row.filled').length;
+    let c = d.querySelector('summary .cnt');
+    if (n && !c) { c = document.createElement('span'); c.className = 'cnt'; d.querySelector('summary').insertBefore(c, d.querySelector('.arrow')); }
+    if (c) { if (n) c.textContent = n; else c.remove(); }
+  });
+}
+
+function totalCount() { return Object.keys(qty).length; }
+function updateBar() { $('total').textContent = totalCount(); $('review').disabled = !totalCount(); }
+
+/* ---------- История ---------- */
+function loadHistory() {
+  if (!hist) $('list').innerHTML = '<div class="spin">Загружаю историю…</div>';
+  api('history').then(function (h) { hist = h || []; if (tab === HISTORY_TAB) renderHistory(); })
+    .catch(function (e) {
+      if (tab === HISTORY_TAB) $('list').innerHTML = '<div class="empty">Не удалось загрузить историю.<br>' + esc(e.message) +
+        '<br><br><button class="btn" onclick="loadHistory()">Повторить</button></div>';
+    });
+}
+
+function renderHistory() {
+  if (!hist) { $('list').innerHTML = '<div class="spin">Загружаю историю…</div>'; return; }
+  if (!hist.length) { $('list').innerHTML = '<div class="empty">Заявок пока нет</div>'; return; }
+  let h = '';
+  hist.forEach(function (o) {
+    const secs = o.sections.map(function (s) { return s.icon + ' ' + s.title; }).join(', ');
+    h += '<details class="hist"><summary><div class="top"><span>' + esc(o.name) + (o.role ? ' <span class="when">· ' + esc(o.role) + '</span>' : '') +
+      '</span><span class="when">' + esc(o.date) + '</span></div><div class="sub">' + o.count + ' поз. · ' + esc(secs) + '</div></summary><div class="body">';
+    if (o.comment) h += '<div class="sum-item" style="padding:8px 0 0">💬 ' + esc(o.comment) + '</div>';
+    o.sections.forEach(function (s) {
+      s.suppliers.forEach(function (p) {
+        h += '<div class="sum-sup">' + s.icon + ' ' + esc(p.name) + '</div>';
+        p.items.forEach(function (it) { h += '<div class="sum-item">• ' + esc(it.n) + ' — <b>' + esc(it.q) + '</b> ' + esc(it.u) + '</div>'; });
+      });
+    });
+    h += '</div></details>';
+  });
+  h += '<button class="btn ghost refresh" onclick="loadHistory()">Обновить</button>';
+  $('list').innerHTML = h;
+}
+
+/* ---------- Поставки ---------- */
+function loadDeliveries(silent) {
+  if (!silent && !deliv) $('list').innerHTML = '<div class="spin">Загружаю поставки…</div>';
+  api('deliveries', { initData: tg ? tg.initData : '' }).then(function (d) {
+    deliv = d; renderTabs();
+    if (tab === DELIV_TAB) renderDeliveries();
+  }).catch(function (e) {
+    if (!silent && tab === DELIV_TAB) $('list').innerHTML = '<div class="empty">Не удалось загрузить поставки.<br>' + esc(e.message) +
+      '<br><br><button class="btn" onclick="loadDeliveries()">Повторить</button></div>';
+  });
+}
+
+const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+function dayStr(s) { return s ? s.slice(0, 10) : ''; }
+function addDays(day, n) { const p = day.split('-'); const d = new Date(+p[0], p[1] - 1, +p[2] + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function fmt(s, today) {
+  if (!s) return '';
+  const p = s.split(/[- :]/);
+  const day = dayStr(s);
+  const label = day === today ? 'сегодня' : day === addDays(today, 1) ? 'завтра' : day === addDays(today, -1) ? 'вчера' :
+    WD[new Date(+p[0], p[1] - 1, +p[2]).getDay()] + ', ' + p[2] + '.' + p[1];
+  return label + ' в ' + p[3] + ':' + p[4];
+}
+function toInput(s) { return s ? s.replace(' ', 'T') : ''; }
+function fromInput(v) { return v ? v.replace('T', ' ').slice(0, 16) : ''; }
+function nowLocal() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+
+function renderDeliveries() {
+  if (!deliv) { $('list').innerHTML = '<div class="spin">Загружаю поставки…</div>'; return; }
+  const now = deliv.now, today = dayStr(now), tomorrow = addDays(today, 1);
+  const g = { late: [], today: [], tomorrow: [], later: [], wait: [], done: [] };
+  deliv.list.forEach(function (d, i) {
+    d._i = i;
+    if (d.status === 'Приехала' || d.status === 'Отменена') g.done.push(d);
+    else if (d.status !== 'Назначена' || !d.plan) g.wait.push(d);
+    else if (d.plan < now) g.late.push(d);
+    else if (dayStr(d.plan) === today) g.today.push(d);
+    else if (dayStr(d.plan) === tomorrow) g.tomorrow.push(d);
+    else g.later.push(d);
+  });
+  const byPlan = function (a, b) { return a.plan < b.plan ? -1 : 1; };
+  ['late', 'today', 'tomorrow', 'later'].forEach(function (k) { g[k].sort(byPlan); });
+  g.done.reverse();
+  const titles = { late: '⚠️ Опаздывают', today: '📅 Сегодня', tomorrow: '📆 Завтра', later: '🗓 Позже',
+                   wait: '⏳ Ждут даты поставки', done: '✅ Приехали за 3 дня' };
+  let h = '';
+  ['late', 'today', 'tomorrow', 'later', 'wait', 'done'].forEach(function (k) {
+    if (!g[k].length) return;
+    h += '<div class="grp">' + titles[k] + ' <span>' + g[k].length + '</span></div>';
+    g[k].forEach(function (d) { h += delCard(d, k, today); });
+  });
+  if (!h) h = '<div class="empty">Поставок пока нет.<br>Они появятся здесь после отправки заявки.</div>';
+  const u = tgUser();
+  h += '<button class="btn ghost refresh" onclick="loadDeliveries()">Обновить</button>';
+  if (u) h += '<div class="myid">Ваш Telegram ID: ' + u.id + (deliv.isManager ? ' · менеджер' : '') + '</div>';
+  $('list').innerHTML = h;
+  bindDeliveryButtons();
+}
+
+function delCard(d, group, today) {
+  let when;
+  if (d.status === 'Приехала') when = '✅ ' + fmt(d.arrived, today);
+  else if (d.status === 'Отменена') when = '❌ отменена';
+  else if (d.plan) when = fmt(d.plan, today);
+  else when = 'дата не назначена';
+  let h = '<details class="dl g-' + group + '"><summary><div class="top"><b>' + d.icon + ' ' + esc(d.sup) + '</b>' +
+    '<span class="when">' + esc(when) + '</span></div>' +
+    '<div class="sub">' + esc(d.name) + ' · заявка ' + esc(fmt(d.ordered, today)) + ' · ' + d.count + ' поз.</div>' +
+    (d.comment ? '<div class="sub">💬 ' + esc(d.comment) + '</div>' : '') + '</summary><div class="body">';
+  d.items.forEach(function (it) { h += '<div class="sum-item">• ' + esc(it.n) + ' — <b>' + esc(it.q) + '</b> ' + esc(it.u || '') + '</div>'; });
+  if (d.by) h += '<div class="sub" style="margin-top:8px">Изменил: ' + esc(d.by) + '</div>';
+  if (deliv.isManager) {
+    const i = d._i;
+    if (d.status === 'Приехала' || d.status === 'Отменена') {
+      h += '<div class="ctl"><button class="btn ghost" data-op="reopen" data-i="' + i + '">↩️ Вернуть в ожидание</button></div>';
+    } else {
+      h += '<div class="ctl"><label>Когда приедет</label><input type="datetime-local" id="w' + i + '" value="' + esc(toInput(d.plan)) + '">' +
+        '<button class="btn" data-op="set" data-i="' + i + '">' + (d.plan ? '🔁 Перенести' : '🚚 Назначить') + '</button>' +
+        '<label>Комментарий (необязательно)</label><input id="c' + i + '" placeholder="Например: привезут без чеддера">' +
+        '<label>Приехала в</label><input type="datetime-local" id="a' + i + '" value="' + nowLocal() + '">' +
+        '<div class="actions"><button class="btn ok" data-op="arrived" data-i="' + i + '">✅ Приехала</button>' +
+        '<button class="btn ghost" data-op="cancel" data-i="' + i + '">Отменить</button></div><div id="e' + i + '"></div></div>';
+    }
+  }
+  return h + '</div></details>';
+}
+
+function confirmBox(text, cb) {
+  if (tg && tg.showConfirm) { try { return tg.showConfirm(text, cb); } catch (e) {} }
+  cb(window.confirm(text));
+}
+
+function bindDeliveryButtons() {
+  Array.prototype.forEach.call(document.querySelectorAll('.ctl button[data-op]'), function (b) {
+    b.onclick = function () {
+      const i = b.dataset.i, op = b.dataset.op, d = deliv.list[i];
+      const payload = { initData: tg ? tg.initData : '', key: d.key, op: op,
+        comment: $('c' + i) ? $('c' + i).value.trim() : '' };
+      if (op === 'set') {
+        payload.when = fromInput($('w' + i).value);
+        if (!payload.when) { $('e' + i).innerHTML = '<div class="err">Выберите дату и время</div>'; return; }
+      }
+      if (op === 'arrived') payload.when = fromInput($('a' + i).value);
+      const go = function () {
+        b.disabled = true; const t = b.textContent; b.textContent = '…';
+        api('delivery', payload).then(function (res) {
+          haptic('success'); deliv = res; renderTabs(); renderDeliveries();
+        }).catch(function (e) {
+          haptic('error'); b.disabled = false; b.textContent = t;
+          const box = $('e' + i); if (box) box.innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+        });
+      };
+      if (op === 'cancel') confirmBox('Отменить поставку «' + d.sup + '»?', function (ok) { if (ok) go(); });
+      else go();
+    };
+  });
+}
+
+/* ---------- Отправка ---------- */
+function buildOrder() {
+  const u = tgUser();
+  return {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    name: $('name').value.trim(),
+    role: $('role').value,
+    tg: u ? (u.username ? '@' + u.username : String(u.id)) : '',
+    initData: tg ? tg.initData : '',
+    comment: ($('comment') && $('comment').value.trim()) || '',
+    sections: DATA.map(function (s) {
+      return { title: s.title, icon: s.icon, suppliers: s.suppliers.map(function (p) {
+        const items = [];
+        p.items.forEach(function (it) {
+          const v = qty[key(s.title, p.name, it[0])];
+          if (v) items.push({ n: it[0], u: it[1] || '', q: v });
+        });
+        return { name: p.name, note: p.note || '', items: items };
+      }).filter(function (p) { return p.items.length; }) };
+    }).filter(function (s) { return s.suppliers.length; })
+  };
+}
+
+let pendingOrder = null;
+function openReview() {
+  pendingOrder = buildOrder();
+  const o = pendingOrder;
+  let h = '<h2>Проверьте заявку</h2>';
+  o.sections.forEach(function (s) {
+    h += '<div class="sum-sec">' + s.icon + ' ' + esc(s.title) + '</div>';
+    s.suppliers.forEach(function (p) {
+      h += '<div class="sum-sup">' + esc(p.name) + '</div>';
+      p.items.forEach(function (it) { h += '<div class="sum-item">• ' + esc(it.n) + ' — <b>' + esc(it.q) + '</b> ' + esc(it.u) + '</div>'; });
+    });
+  });
+  h += '<textarea id="comment" placeholder="Комментарий (необязательно)"></textarea>';
+  if (!o.name) h += '<div class="err">Впишите своё имя вверху страницы, чтобы отправить.</div>';
+  h += '<div id="errbox"></div><div class="actions"><button class="btn ghost" id="back">Назад</button>' +
+       '<button class="btn" id="send"' + (o.name ? '' : ' disabled') + '>Отправить</button></div>';
+  $('sheet').innerHTML = h;
+  $('modal').classList.add('show');
+  $('back').onclick = closeModal;
+  $('send').onclick = send;
+}
+
+function closeModal() { $('modal').classList.remove('show'); }
+
+function send() {
+  const btn = $('send');
+  btn.disabled = true; btn.textContent = 'Отправляю…';
+  $('errbox').innerHTML = '';
+  pendingOrder.comment = $('comment').value.trim();
+  api('order', pendingOrder).then(function () {
+    haptic('success');
+    qty = {}; store('zakup_expo_draft2', '{}'); hist = null; loadDeliveries(true);
+    $('sheet').innerHTML = '<div class="msg"><div class="big">✅</div><h2>Заявка отправлена</h2>' +
+      '<p style="color:#8a8a8e">Она уже в беседе закупа и в истории.</p><button class="btn" id="again">Новая заявка</button></div>';
+    $('again').onclick = function () { closeModal(); renderTabs(); renderList(); updateBar(); };
+  }).catch(function (e) {
+    haptic('error');
+    $('errbox').innerHTML = '<div class="err">Не отправилось: ' + esc(e.message) + '. Попробуйте ещё раз.</div>';
+    btn.disabled = false; btn.textContent = 'Отправить';
+  });
+}
+
+init();
+</script>
+</body>
+</html>
